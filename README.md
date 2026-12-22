@@ -5,7 +5,7 @@ Everything is built procedurally with [Three.js](https://threejs.org/): no exter
 
 **Live demo:** https://victornagibator.github.io/black-cat-model/
 
-![Chernushka](docs/preview.jpg)
+![Chernushka](docs/chernushka.jpg)
 
 ## Features
 
