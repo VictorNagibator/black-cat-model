@@ -45,3 +45,7 @@ Then open http://localhost:5188. Any other static file server works too.
 | `src/i18n.js` | UI strings (English / Russian) |
 | `src/audio.js` | synthesized meow, purr, boop and hiss |
 | `serve.js` | tiny zero-dependency dev server |
+
+## Acknowledgements
+
+Thanks to [maryyywq](https://github.com/maryyywq) for the photos of the cat!
