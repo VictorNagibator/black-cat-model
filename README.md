@@ -14,6 +14,8 @@ Everything is built procedurally with [Three.js](https://threejs.org/): no exter
 - **Interactions:** pet her (hold and drag on the head or back, she purrs), boop the nose, rub the belly when she lies belly up, don't touch the tail.
 - **Games:** laser pointer (she stalks and pounces) and a toy mouse.
 - Follows the cursor with her eyes, blinks, breathes and lives her own life when idle.
+- Glossy black coat made of thousands of strands, a real walk and trot with paws planted on the shaggy rug.
+- Lowers the fur and rug detail by itself if the frame rate is low.
 - English / Russian UI.
 
 ## Run locally
@@ -31,8 +33,14 @@ Then open http://localhost:5188. Any other static file server works too.
 
 | File | Contents |
 | --- | --- |
-| `src/cat.js` | the model: shell fur, body/neck loft, head, eyes, mouth, legs, tail |
+| `src/anatomy.js` | skeleton, body volumes, ears, skin mesh with weights, coat colours |
+| `src/sdf.js` | distance fields and the mesher that turns the volumes into a smooth surface |
+| `src/fur.js` | shell fur: strands, highlights, locks |
+| `src/eyes.js` | eyes and eyelids |
+| `src/cat.js` | the rig: face, mouth, whiskers, paw pads, collar, tail, applying a pose |
+| `src/legs.js` | gait, foot placement and leg inverse kinematics |
 | `src/poses.js` | pose library |
+| `src/props.js` | rug, sock, toy mouse |
 | `src/main.js` | scene, behaviour, input, UI |
 | `src/i18n.js` | UI strings (English / Russian) |
 | `src/audio.js` | synthesized meow, purr, boop and hiss |
