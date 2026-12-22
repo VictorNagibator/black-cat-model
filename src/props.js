@@ -31,6 +31,78 @@ function knitTexture() {
   return tex;
 }
 
+// The shag rug from the photos: a woven base covered with tens of thousands of soft curly strands
+// `spots`: contact shadows, see updateContact() in main.js: (x, z, radius, strength) each
+export function makeRug(radius, top, strands, spots) {
+  const g = new THREE.Group(), n = spots.value.length;
+  const material = (o) => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 1, ...o });
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uSpot = spots;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vec4 sp = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+          sp = instanceMatrix * sp;
+          #endif
+          vSpot = (modelMatrix * sp).xz;`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vSpot; uniform vec4 uSpot[${n}];`)
+        .replace('#include <opaque_fragment>', `float occ = 1.0;
+          for (int i = 0; i < ${n}; i++) { vec2 d = (vSpot - uSpot[i].xy) / uSpot[i].z; occ *= 1.0 - uSpot[i].w * exp(-dot(d, d)); }
+          outgoingLight *= mix(vec3(1.0), vec3(occ, occ * 0.97, occ * 0.95), step(occ, 0.9999));
+          #include <opaque_fragment>`);
+    };
+    return m;
+  };
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius + 0.05, top - 0.03, 96, 1), material({ color: 0x54483c }));
+  base.position.y = (top - 0.03) / 2; base.receiveShadow = true; g.add(base);
+  // one strand: a narrow strip that rises from the base, bends over and lies down
+  const N = 5, pos = [], nor = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, x = 0.4 * t, y = 0.075 * Math.sin(Math.PI * Math.pow(t, 0.6)) - 0.02 * t, z = 0.05 * Math.sin(t * 5), w = 0.0125 * (1 - 0.35 * t * t);
+    for (const s of [-1, 1]) { pos.push(x, y, z + s * w); nor.push(-0.25 * Math.cos(Math.PI * t), 0.85, s * 0.55); }
+    if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setIndex(idx);
+  const mesh = new THREE.InstancedMesh(geo, material({ side: THREE.DoubleSide }), strands);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
+  for (let i = 0; i < strands; i++) {
+    const r = Math.sqrt(Math.random()) * (radius - 0.03), a = Math.random() * Math.PI * 2, k = Math.random();
+    p.set(Math.cos(a) * r, top - 0.055 + k * 0.03, Math.sin(a) * r);
+    q.setFromEuler(e.set((Math.random() - 0.5) * 0.5, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.25));
+    mesh.setMatrixAt(i, m.compose(p, q, s.set(0.65 + Math.random() * 0.6, 0.7 + Math.random() * 0.6, 0.8 + Math.random() * 0.5)));
+    // deeper strands are darker, which gives the pile its depth
+    mesh.setColorAt(i, c.setHSL(0.075 + Math.random() * 0.025, 0.2 + Math.random() * 0.08, (0.2 + 0.24 * k) * (0.9 + Math.random() * 0.2)));
+  }
+  mesh.receiveShadow = true; mesh.frustumCulled = false; g.add(mesh);
+  g.userData.strands = mesh; // its `count` can be lowered on slow machines
+  return g;
+}
+
+// A felt toy mouse: a drop-shaped body with a pointed nose, round ears and a string tail
+export function makeMouse() {
+  const g = new THREE.Group();
+  const felt = (color) => new THREE.MeshPhysicalMaterial({ color, roughness: 1, sheen: 1, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xffe3ea), side: THREE.DoubleSide });
+  const body = felt(0xd98aa4), pts = [];
+  for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push(new THREE.Vector2(0.2 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72)), 0.8) * (1 - 0.35 * t) + (i && i < 20 ? 0.002 : 0), -0.32 + 0.68 * t)); }
+  const b = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), body);
+  b.rotation.x = Math.PI / 2; b.scale.set(1, 1, 0.88); b.position.y = 0.15; g.add(b);
+  const bead = new THREE.MeshPhysicalMaterial({ color: 0x15100f, roughness: 0.2, clearcoat: 1 });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), bead); nose.position.set(0, 0.15, 0.36); g.add(nose);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), bead); eye.position.set(0.06 * s, 0.215, 0.24); g.add(eye);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 8, 0, Math.PI * 2, 0, 1.1), felt(0xf0c3cf));
+    ear.position.set(0.105 * s, 0.26, 0.08); ear.rotation.set(-0.9, 0, -0.5 * s); g.add(ear);
+  }
+  const tail = new THREE.CatmullRomCurve3([[0, 0.15, -0.3], [0.03, 0.07, -0.45], [-0.08, 0.04, -0.62], [0.05, 0.04, -0.8], [0.16, 0.04, -0.92]].map((p) => new THREE.Vector3(...p)));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(tail, 30, 0.014, 6), felt(0xb86a86)));
+  g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  return g;
+}
+
 // A grey ankle sock lying flat on the floor: an L-shaped flattened tube (leg, heel corner,
 // foot, rounded toe) with an open ribbed cuff and some soft crumples.
 export function makeSock() {
@@ -76,7 +148,7 @@ export function makeSock() {
   geo.computeVertexNormals();
   const tex = knitTexture();
   const mat = new THREE.MeshPhysicalMaterial({
-    map: tex, bumpMap: tex, bumpScale: 2.5, roughness: 1, sheen: 1,
+    color: 0xb9bbc2, map: tex, bumpMap: tex, bumpScale: 2.5, roughness: 1, sheen: 1,
     sheenColor: new THREE.Color(0xd8dce4), sheenRoughness: 0.8, side: THREE.DoubleSide,
   });
   const g = new THREE.Group();
@@ -96,6 +168,6 @@ export function makeSock() {
   g.add(cuff);
   // centre the sock on its own origin and scale it to a cat-sized ankle sock
   g.children.forEach((o) => o.position.add(new THREE.Vector3(-0.45, 0, 0.2)));
-  g.scale.setScalar(0.85);
+  g.scale.setScalar(0.62);
   return g;
 }
